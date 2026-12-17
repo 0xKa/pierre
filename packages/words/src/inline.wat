@@ -635,10 +635,13 @@
               (call $isWhiteCp (call $utf8Before (i32.sub (i32.add (local.get $base) (local.get $i)) (i32.const 1))
                 (i32.add (local.get $base) (local.get $q))))))
             ;; A price before [routes/$id](...) must not consume the label.
-            (if (local.get $brackets)
+            ;; Inside a link the closing bracket belongs to the outer label,
+            ;; even if the math contains a half-open interval such as [0,1).
+            (if (i32.and (i32.ne (local.get $brackets) (i32.const 0))
+                  (i32.eqz (call $inLinkLabel (local.get $base))))
               (then
                 (local.set $tail (call $scanLinkLabelTail (i32.add (local.get $base) (local.get $i))
-                  (i32.add (local.get $base) (local.get $end))))
+                  (i32.add (local.get $base) (local.get $end)) (local.get $brackets)))
                 (if (local.get $tail)
                   (then (br_if $none (i32.and
                     (i32.lt_u (local.get $tail) (i32.add (local.get $base) (local.get $end)))
@@ -654,6 +657,12 @@
                   (call $byteIn (local.get $c) (i64.const 0x0c00520000000000) (i64.const 0x2000000020000000)))))))))
         (return (i32.add (local.get $i) (i32.sub (local.get $n) (i32.const 1))))))
     (i32.const 0))
+
+  ;; The table boundary scan (base 0) runs before the inline bracket stack exists.
+  (func $inLinkLabel (param $base i32) (result i32)
+    (if (i32.or (i32.eqz (local.get $base)) (i32.eq (global.get $bracketSp) (global.get $bracketLo)))
+      (then (return (i32.const 0))))
+    (i32.load8_u offset=9 (call $bracketAt (i32.sub (global.get $bracketSp) (i32.const 1)))))
 
   ;; The math at the `$` run at content offset $p becomes a mark.
   (func $handleDollar (param $p i32) (param $end i32) (result i32)

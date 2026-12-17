@@ -554,12 +554,18 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
     'Edit [routes/$id.ts](/routes/$id.ts).',
     'Pay $5 for [page.ts](routes/$id/page.ts).',
     'Pay $5 for [routes/$id.ts](/src/routes/$id.ts).',
+    'Pay $5 for [routes/$id/[slug].tsx](/r/routes/$id/[slug].tsx).',
   ]) {
     assert.equal(html(source, on), html(source));
   }
   assert.match(html('Pay $5 for [$x^2$](u)', on), /<a href="u"><svg /);
   assert.match(html('$[a,b](x)$', on), /<svg /);
   assert.match(html('$[0,1)$', on), /<svg /);
+  assert.match(html('[$[0,1)$](u)', on), /<a href="u"><svg /);
+  assert.match(
+    html('Pay $5 for [$[0,1)$](u)', on),
+    /Pay \$5 for <a href="u"><svg /
+  );
   // Formulas ending in a comma before whitespace or punctuation still parse.
   assert.equal(
     html('Where $x = 1,$ with $y,$ and $z,$.', on).match(/<svg /g)?.length,

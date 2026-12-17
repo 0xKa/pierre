@@ -144,17 +144,31 @@
   (func $scanLinkLabel (param $p i32) (param $end i32) (result i32)
     (if (i32.ge_u (local.get $p) (local.get $end)) (then (return (i32.const 0))))
     (if (i32.ne (i32.load8_u (local.get $p)) (i32.const "[")) (then (return (i32.const 0))))
-    (call $scanLinkLabelTail (i32.add (local.get $p) (i32.const 1)) (local.get $end)))
+    (call $scanLinkLabelTail (i32.add (local.get $p) (i32.const 1)) (local.get $end) (i32.const 0)))
 
-  (func $scanLinkLabelTail (param $q i32) (param $end i32) (result i32)
+  ;; Reference labels (depth 0) forbid brackets. Inline labels may nest them.
+  (func $scanLinkLabelTail (param $q i32) (param $end i32) (param $initial i32) (result i32)
     (local $c i32)
     (local $n i32)
+    (local $depth i32)
+    (local.set $depth (local.get $initial))
     (block $done
       (loop $l
         (if (i32.ge_u (local.get $q) (local.get $end)) (then (return (i32.const 0))))
         (local.set $c (i32.load8_u (local.get $q)))
-        (if (i32.eq (local.get $c) (i32.const "[")) (then (return (i32.const 0))))
-        (br_if $done (i32.eq (local.get $c) (i32.const "]")))
+        ;; A nested interval can close with a parenthesis: $5 for [$[0,1)$](url).
+        (if (i32.gt_u (local.get $depth) (local.get $initial))
+          (then
+            (local.set $depth (i32.add (local.get $depth)
+              (i32.sub (i32.eq (local.get $c) (i32.const "(")) (i32.eq (local.get $c) (i32.const ")")))))))
+        (if (i32.eq (local.get $c) (i32.const "["))
+          (then
+            (if (i32.eqz (local.get $depth)) (then (return (i32.const 0))))
+            (local.set $depth (i32.add (local.get $depth) (i32.const 1)))))
+        (if (i32.eq (local.get $c) (i32.const "]"))
+          (then
+            (br_if $done (i32.le_u (local.get $depth) (i32.const 1)))
+            (local.set $depth (i32.sub (local.get $depth) (i32.const 1)))))
         (local.set $q (i32.add (local.get $q) (i32.const 1)))
         (if (i32.eq (local.get $c) (i32.const "\5c"))
           (then
