@@ -555,6 +555,8 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
     'Pay $5 for [page.ts](routes/$id/page.ts).',
     'Pay $5 for [routes/$id.ts](/src/routes/$id.ts).',
     'Pay $5 for [routes/$id/[slug].tsx](/r/routes/$id/[slug].tsx).',
+    '$5 for [src/$org/[draft(v2].md](<src/$org/[draft(v2].md>)',
+    '$5 for [src/$org/[draft)v2].md](<src/$org/[draft)v2].md>)',
   ]) {
     assert.equal(html(source, on), html(source));
   }
