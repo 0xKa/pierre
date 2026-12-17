@@ -540,6 +540,9 @@
     (local $c i32)
     (local $prev1 i32)
     (local $prev2 i32)
+    (local $brackets i32)
+    (local $destination i32)
+    (local $tail i32)
     (global.set $mathAtEnd (i32.const 0))
     (local.set $q (local.get $p))
     (loop $run
@@ -585,6 +588,27 @@
             (local.set $prev2 (i32.const 0))
             (local.set $prev1 (i32.const 0))
             (br $scan)))
+        ;; Single dollars cannot pair across a link label or close in a
+        ;; destination. Balanced expressions like $[a,b](x)$ are still math.
+        (if (i32.and (global.get $texMath) (i32.eq (local.get $n) (i32.const 1)))
+          (then
+            (if (i32.eq (local.get $c) (i32.const "["))
+              (then (local.set $brackets (i32.add (local.get $brackets) (i32.const 1)))))
+            (if (i32.eq (local.get $c) (i32.const "]"))
+              (then
+                (if (i32.and (i32.lt_u (local.get $i) (local.get $end))
+                      (i32.eq (i32.load8_u (i32.add (local.get $base) (local.get $i))) (i32.const "(")))
+                  (then
+                    (br_if $none (i32.eqz (local.get $brackets)))
+                    (local.set $destination (i32.add (local.get $destination) (i32.const 1)))
+                    (local.set $i (i32.add (local.get $i) (i32.const 1)))))
+                (if (local.get $brackets)
+                  (then (local.set $brackets (i32.sub (local.get $brackets) (i32.const 1)))))))
+            (if (local.get $destination)
+              (then
+                (br_if $none (i32.eq (local.get $c) (i32.const "$")))
+                (local.set $destination (i32.add (local.get $destination)
+                  (i32.sub (i32.eq (local.get $c) (i32.const "(")) (i32.eq (local.get $c) (i32.const ")")))))))))
         (if (i32.ne (local.get $c) (i32.const "$"))
           (then
             (local.set $prev2 (local.get $prev1))
@@ -610,6 +634,15 @@
             (br_if $none (i32.or (call $isDigit (local.get $c))
               (call $isWhiteCp (call $utf8Before (i32.sub (i32.add (local.get $base) (local.get $i)) (i32.const 1))
                 (i32.add (local.get $base) (local.get $q))))))
+            ;; A price before [routes/$id](...) must not consume the label.
+            (if (local.get $brackets)
+              (then
+                (local.set $tail (call $scanLinkLabelTail (i32.add (local.get $base) (local.get $i))
+                  (i32.add (local.get $base) (local.get $end))))
+                (if (local.get $tail)
+                  (then (br_if $none (i32.and
+                    (i32.lt_u (local.get $tail) (i32.add (local.get $base) (local.get $end)))
+                    (i32.eq (i32.load8_u (local.get $tail)) (i32.const "("))))))))
             ;; `$HOME,$PATH` stays prose: `,` before closing `$` needs EOF,
             ;; whitespace, or `.,;:)]}` after it.
             (if (i32.and (global.get $texMath)

@@ -323,7 +323,10 @@ void test('escapeHtml writes raw HTML as escaped text', () => {
     '&lt;details&gt;\n&lt;summary&gt;s&lt;/summary&gt;\n<p><strong>md</strong></p>\n&lt;/details&gt;\n'
   );
   // autolinks are not raw HTML
-  assert.equal(html('<https://a.dev>', on), '<p><a href="https://a.dev">https://a.dev</a></p>\n');
+  assert.equal(
+    html('<https://a.dev>', on),
+    '<p><a href="https://a.dev">https://a.dev</a></p>\n'
+  );
   assert.equal(html('a <b>x</b>'), '<p>a <b>x</b></p>\n');
 });
 
@@ -355,22 +358,40 @@ void test('leadingWhitespace keeps what was typed past container structure', () 
   ]) {
     assert.ok(html(source, on).includes(`\n${line}</li>`), source);
   }
-  assert.equal(html('> a\n>    b', on), `<blockquote>\n<p>a\n${ws('   ')}b</p>\n</blockquote>\n`);
-  assert.equal(html('> a\n   lazy', on), '<blockquote>\n<p>a\nlazy</p>\n</blockquote>\n');
-  assert.match(html('- > a\n  >    b', on), new RegExp(`<p>a\\n${ws('   ')}b</p>`));
+  assert.equal(
+    html('> a\n>    b', on),
+    `<blockquote>\n<p>a\n${ws('   ')}b</p>\n</blockquote>\n`
+  );
+  assert.equal(
+    html('> a\n   lazy', on),
+    '<blockquote>\n<p>a\nlazy</p>\n</blockquote>\n'
+  );
+  assert.match(
+    html('- > a\n  >    b', on),
+    new RegExp(`<p>a\\n${ws('   ')}b</p>`)
+  );
   // converting to HTML trims what follows a line break, which the span replaces
   assert.equal(html('a\n &#32;b', on), `<p>a\n${ws(' ')}b</p>\n`);
-  assert.equal(html('a\n   ` npm i`', on), `<p>a\n${ws('   ')}<code>npm i</code></p>\n`);
+  assert.equal(
+    html('a\n   ` npm i`', on),
+    `<p>a\n${ws('   ')}<code>npm i</code></p>\n`
+  );
   assert.equal(
     html('a\n  [ docs](u) **&#32;b**', on),
     `<p>a\n${ws('  ')}<a href="u">docs</a> <strong> b</strong></p>\n`
   );
   // no span where the line still starts with whitespace or a line break
-  assert.equal(html('a\n   ***&#32;b***', on), '<p>a\n<em><strong> b</strong></em></p>\n');
+  assert.equal(
+    html('a\n   ***&#32;b***', on),
+    '<p>a\n<em><strong> b</strong></em></p>\n'
+  );
   assert.equal(html('  &#32;b', on), '<p> b</p>\n');
   assert.equal(html('a\n  \\\nb', on), '<p>a\n<br />\nb</p>\n');
   // code, headings, footnotes and alert markers keep CommonMark's reading
-  assert.equal(html('Plan\n\n    code\n      deeper', on), html('Plan\n\n    code\n      deeper'));
+  assert.equal(
+    html('Plan\n\n    code\n      deeper', on),
+    html('Plan\n\n    code\n      deeper')
+  );
   assert.equal(html('a\n  b\n---', on), '<h2>a\nb</h2>\n');
   assert.doesNotMatch(html('x[^1]\n\n[^1]: a\n    b', on), /leading/);
   assert.equal(
@@ -379,24 +400,36 @@ void test('leadingWhitespace keeps what was typed past container structure', () 
   );
   // indent: lines already indented, as content cut out of a list item
   assert.equal(
-    html('first\n  continued\n    deeper', { leadingWhitespace: { indent: 2 } }),
+    html('first\n  continued\n    deeper', {
+      leadingWhitespace: { indent: 2 },
+    }),
     `<p>first\ncontinued\n${ws('  ')}deeper</p>\n`
   );
   assert.equal(html('Plan\n   one'), '<p>Plan\none</p>\n');
   const session = createHtmlSession();
   session.render('Plan\n', on);
-  assert.equal(session.render('Plan\n   one', on).html, `<p>Plan\n${ws('   ')}one</p>\n`);
+  assert.equal(
+    session.render('Plan\n   one', on).html,
+    `<p>Plan\n${ws('   ')}one</p>\n`
+  );
   assert.equal(session.render('Plan\n   one').html, '<p>Plan\none</p>\n');
 });
 
 void test('texDelimiters reads \\(…\\) and \\[…\\] as math', () => {
   const on = { math: true, texDelimiters: true };
-  const formulas = (md: string, options: RenderOptions = on) =>
-    [...html(md, options).matchAll(/<svg [^>]*?display:(\w+)[^>]*?aria-label="([^"]*)"/g)].map(
-      ([, display, tex]) => `${display}:${tex.trim()}`
-    );
+  const formulas = (
+    md: string,
+    options: RenderOptions & { frontmatter?: false } = on
+  ) =>
+    [
+      ...html(md, options).matchAll(
+        /<svg [^>]*?display:(\w+)[^>]*?aria-label="([^"]*)"/g
+      ),
+    ].map(([, display, tex]) => `${display}:${tex.trim()}`);
   assert.deepEqual(
-    formulas('\\[\nE = mc^2\n\\]\n\nand \\(a\\) or \\[b\\] or \\[1, 2\\] inline'),
+    formulas(
+      '\\[\nE = mc^2\n\\]\n\nand \\(a\\) or \\[b\\] or \\[1, 2\\] inline'
+    ),
     ['block:E = mc^2', 'inline:a', 'block:b']
   );
   assert.match(html('\\[1, 2\\] inline', on), /<p>\[1, 2\] inline<\/p>/);
@@ -413,11 +446,17 @@ void test('texDelimiters reads \\(…\\) and \\[…\\] as math', () => {
     'inline:x|y',
     'inline:p|q',
   ]);
-  assert.match(html('| a | b |\n| - | - |\n| `$x|y$` | c |', on), /<td>`\$x<\/td>/);
+  assert.match(
+    html('| a | b |\n| - | - |\n| `$x|y$` | c |', on),
+    /<td>`\$x<\/td>/
+  );
   // off, or without math, a backslash escapes as before
   for (const options of [{ math: true }, { texDelimiters: true }]) {
     assert.equal(html('\\(a\\) \\[b\\]', options), '<p>(a) [b]</p>\n');
-    assert.match(html('| a | b |\n| - | - |\n| $x|y$ | c |', options), /<td>\$x<\/td>/);
+    assert.match(
+      html('| a | b |\n| - | - |\n| $x|y$ | c |', options),
+      /<td>\$x<\/td>/
+    );
   }
 });
 
@@ -447,10 +486,18 @@ void test('sourcePositions gives math its whole source range', () => {
   const output = html(source, on);
   const bytes = new TextEncoder().encode(source);
   assert.deepEqual(
-    [...output.matchAll(/<svg [^>]*?data-sourcepos="(\d+)-(\d+)"/g)].map(([, start, end]) =>
-      dec.decode(bytes.slice(Number(start), Number(end)))
+    [...output.matchAll(/<svg [^>]*?data-sourcepos="(\d+)-(\d+)"/g)].map(
+      ([, start, end]) => dec.decode(bytes.slice(Number(start), Number(end)))
     ),
-    ['$x$', '\\(ü\\)', '$$y$$', '\\[\nk \\]', '$$\nm\n$$  ', '```math\nz\n```', '\\(p|q\\)']
+    [
+      '$x$',
+      '\\(ü\\)',
+      '$$y$$',
+      '\\[\nk \\]',
+      '$$\nm\n$$  ',
+      '```math\nz\n```',
+      '\\(p|q\\)',
+    ]
   );
   // With texDelimiters, a math block still open at EOF stays prose (no SVG).
   assert.equal(output.match(/<svg /g)?.length, 7);
@@ -468,8 +515,14 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
   assert.doesNotMatch(html('> $$\n> a = 1\n\nb = 2\n$$', on), /<svg /);
   // Unclosed $$, \[, and ```math stay prose / code while streaming.
   assert.equal(html('$$\n\\frac{a}{b}', on), '<p>$$\n\\frac{a}{b}</p>\n');
-  assert.equal(html('\\[\nx^2\n- y', on), '<p>[\nx^2</p>\n<ul>\n<li>y</li>\n</ul>\n');
-  assert.equal(html('```math\nx^2', on), '<pre><code class="language-math">x^2\n</code></pre>\n');
+  assert.equal(
+    html('\\[\nx^2\n- y', on),
+    '<p>[\nx^2</p>\n<ul>\n<li>y</li>\n</ul>\n'
+  );
+  assert.equal(
+    html('```math\nx^2', on),
+    '<pre><code class="language-math">x^2\n</code></pre>\n'
+  );
   // Shell variables, adjacent code spans, and links with `$` stay prose.
   for (const prose of [
     'Set $HOME,$PATH and $HOME,${PATH} and $HOME,$(pwd) and $HOME,$? before running.',
@@ -482,16 +535,36 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
     '<p>Set $FOO to <code>$BAR</code> then $BAZ.</p>\n'
   );
   assert.equal(
-    html('Set $TOKEN, then open [users](https://graph.microsoft.com/v1.0/users?$select=id).', on),
+    html(
+      'Set $TOKEN, then open [users](https://graph.microsoft.com/v1.0/users?$select=id).',
+      on
+    ),
     '<p>Set $TOKEN, then open <a href="https://graph.microsoft.com/v1.0/users?$select=id">users</a>.</p>\n'
   );
   assert.equal(
-    html('Set $TOKEN, then open <https://graph.microsoft.com/v1.0/users?$select=id>.', on),
+    html(
+      'Set $TOKEN, then open <https://graph.microsoft.com/v1.0/users?$select=id>.',
+      on
+    ),
     '<p>Set $TOKEN, then open <a href="https://graph.microsoft.com/v1.0/users?$select=id">https://graph.microsoft.com/v1.0/users?$select=id</a>.</p>\n'
   );
   assert.equal(html('Sum $a +\nb$ here.', on), '<p>Sum $a +\nb$ here.</p>\n');
+  for (const source of [
+    '[$verify-pr](/a.md:6) and [$fixup-external](/b.md:6)',
+    'Edit [routes/$id.ts](/routes/$id.ts).',
+    'Pay $5 for [page.ts](routes/$id/page.ts).',
+    'Pay $5 for [routes/$id.ts](/src/routes/$id.ts).',
+  ]) {
+    assert.equal(html(source, on), html(source));
+  }
+  assert.match(html('Pay $5 for [$x^2$](u)', on), /<a href="u"><svg /);
+  assert.match(html('$[a,b](x)$', on), /<svg /);
+  assert.match(html('$[0,1)$', on), /<svg /);
   // Formulas ending in a comma before whitespace or punctuation still parse.
-  assert.equal(html('Where $x = 1,$ with $y,$ and $z,$.', on).match(/<svg /g)?.length, 3);
+  assert.equal(
+    html('Where $x = 1,$ with $y,$ and $z,$.', on).match(/<svg /g)?.length,
+    3
+  );
   // Literal `$` in link URLs, code spans, or HTML inside GFM table cells keeps cells intact.
   const literalTable = html(
     '| [a](https://example.com/$x) | `$x` | <span title="$x">a</span> | y$ |\n| --- | --- | --- | --- |',
@@ -517,38 +590,100 @@ void test('autolinkBoundaries keeps trailing _/~ and stops at CJK/Arabic punctua
   const link = (url: string) =>
     `<a href="${/^www\./i.test(url) ? `http://${url}` : url}">${url}</a>`;
   for (const [markdown, expected] of [
-    ['See https://x.com/dimasike_ next', `<p>See ${link('https://x.com/dimasike_')} next</p>\n`],
-    ['See http://example.com/name__ next', `<p>See ${link('http://example.com/name__')} next</p>\n`],
-    ['See https://example.com/name~ next', `<p>See ${link('https://example.com/name~')} next</p>\n`],
-    ['See https://example.com/name__~~_. next', `<p>See ${link('https://example.com/name__~~_')}. next</p>\n`],
-    ['See www.example.com/name_ next', `<p>See ${link('www.example.com/name_')} next</p>\n`],
-    ['*https://x.com/dimasike_*', `<p><em>${link('https://x.com/dimasike_')}</em></p>\n`],
-    ['_https://x.com/dimasike_', `<p><em>${link('https://x.com/dimasike')}</em></p>\n`],
-    ['__https://x.com/dimasike__', `<p><strong>${link('https://x.com/dimasike')}</strong></p>\n`],
-    ['~~https://example.com/name_~~', `<p><del>${link('https://example.com/name_')}</del></p>\n`],
-    ['~~https://example.com/name~~', `<p><del>${link('https://example.com/name')}</del></p>\n`],
-    ['_https://example.com/name~_', `<p><em>${link('https://example.com/name~')}</em></p>\n`],
-    ['foo _bar_ https://x.com/dimasike_', `<p>foo <em>bar</em> ${link('https://x.com/dimasike_')}</p>\n`],
+    [
+      'See https://x.com/dimasike_ next',
+      `<p>See ${link('https://x.com/dimasike_')} next</p>\n`,
+    ],
+    [
+      'See http://example.com/name__ next',
+      `<p>See ${link('http://example.com/name__')} next</p>\n`,
+    ],
+    [
+      'See https://example.com/name~ next',
+      `<p>See ${link('https://example.com/name~')} next</p>\n`,
+    ],
+    [
+      'See https://example.com/name__~~_. next',
+      `<p>See ${link('https://example.com/name__~~_')}. next</p>\n`,
+    ],
+    [
+      'See www.example.com/name_ next',
+      `<p>See ${link('www.example.com/name_')} next</p>\n`,
+    ],
+    [
+      '*https://x.com/dimasike_*',
+      `<p><em>${link('https://x.com/dimasike_')}</em></p>\n`,
+    ],
+    [
+      '_https://x.com/dimasike_',
+      `<p><em>${link('https://x.com/dimasike')}</em></p>\n`,
+    ],
+    [
+      '__https://x.com/dimasike__',
+      `<p><strong>${link('https://x.com/dimasike')}</strong></p>\n`,
+    ],
+    [
+      '~~https://example.com/name_~~',
+      `<p><del>${link('https://example.com/name_')}</del></p>\n`,
+    ],
+    [
+      '~~https://example.com/name~~',
+      `<p><del>${link('https://example.com/name')}</del></p>\n`,
+    ],
+    [
+      '_https://example.com/name~_',
+      `<p><em>${link('https://example.com/name~')}</em></p>\n`,
+    ],
+    [
+      'foo _bar_ https://x.com/dimasike_',
+      `<p>foo <em>bar</em> ${link('https://x.com/dimasike_')}</p>\n`,
+    ],
     ['Mail person@example.com_', '<p>Mail person@example.com_</p>\n'],
-    ['打开 http://localhost:18780，然后刷新', `<p>打开 ${link('http://localhost:18780')}，然后刷新</p>\n`],
-    ['可以看了：**http://localhost:18780**（已重启）。', `<p>可以看了：<strong>${link('http://localhost:18780')}</strong>（已重启）。</p>\n`],
-    ['__http://localhost:18780__，*http://localhost:3000*，~~http://localhost:3001~~。',
-      `<p><strong>${link('http://localhost:18780')}</strong>，<em>${link('http://localhost:3000')}</em>，<del>${link('http://localhost:3001')}</del>。</p>\n`],
-    ['http://a.com。http://b.com，www.c.com、person@example.com。',
-      `<p>${link('http://a.com')}。${link('http://b.com')}，${link('www.c.com')}、<a href="mailto:person@example.com">person@example.com</a>。</p>\n`],
+    [
+      '打开 http://localhost:18780，然后刷新',
+      `<p>打开 ${link('http://localhost:18780')}，然后刷新</p>\n`,
+    ],
+    [
+      '可以看了：**http://localhost:18780**（已重启）。',
+      `<p>可以看了：<strong>${link('http://localhost:18780')}</strong>（已重启）。</p>\n`,
+    ],
+    [
+      '__http://localhost:18780__，*http://localhost:3000*，~~http://localhost:3001~~。',
+      `<p><strong>${link('http://localhost:18780')}</strong>，<em>${link('http://localhost:3000')}</em>，<del>${link('http://localhost:3001')}</del>。</p>\n`,
+    ],
+    [
+      'http://a.com。http://b.com，www.c.com、person@example.com。',
+      `<p>${link('http://a.com')}。${link('http://b.com')}，${link('www.c.com')}、<a href="mailto:person@example.com">person@example.com</a>。</p>\n`,
+    ],
     ['「www.example.com」', `<p>「${link('www.example.com')}」</p>\n`],
-    ['https://example.com/a_。下一句', `<p>${link('https://example.com/a_')}。下一句</p>\n`],
-    ['https://example.com/a.，下一句', `<p>${link('https://example.com/a')}.，下一句</p>\n`],
-    ['https://zh.wikipedia.org/wiki/北京（城市）',
-      '<p><a href="https://zh.wikipedia.org/wiki/%E5%8C%97%E4%BA%AC%EF%BC%88%E5%9F%8E%E5%B8%82%EF%BC%89">https://zh.wikipedia.org/wiki/北京（城市）</a></p>\n'],
-    ['منشور على https://example.com/report، ونسخته', `<p>منشور على ${link('https://example.com/report')}، ونسخته</p>\n`],
-    ['هل يعمل **http://localhost:3000**؟ نعم؛ www.example.com۔',
-      `<p>هل يعمل <strong>${link('http://localhost:3000')}</strong>؟ نعم؛ ${link('www.example.com')}۔</p>\n`],
+    [
+      'https://example.com/a_。下一句',
+      `<p>${link('https://example.com/a_')}。下一句</p>\n`,
+    ],
+    [
+      'https://example.com/a.，下一句',
+      `<p>${link('https://example.com/a')}.，下一句</p>\n`,
+    ],
+    [
+      'https://zh.wikipedia.org/wiki/北京（城市）',
+      '<p><a href="https://zh.wikipedia.org/wiki/%E5%8C%97%E4%BA%AC%EF%BC%88%E5%9F%8E%E5%B8%82%EF%BC%89">https://zh.wikipedia.org/wiki/北京（城市）</a></p>\n',
+    ],
+    [
+      'منشور على https://example.com/report، ونسخته',
+      `<p>منشور على ${link('https://example.com/report')}، ونسخته</p>\n`,
+    ],
+    [
+      'هل يعمل **http://localhost:3000**؟ نعم؛ www.example.com۔',
+      `<p>هل يعمل <strong>${link('http://localhost:3000')}</strong>؟ نعم؛ ${link('www.example.com')}۔</p>\n`,
+    ],
   ] as const) {
     assert.equal(html(markdown, on), expected, markdown);
   }
   // Off by default: standard GFM trims trailing `_` and runs past CJK punctuation.
-  assert.equal(html('See https://x.com/dimasike_ next'), `<p>See ${link('https://x.com/dimasike')}_ next</p>\n`);
+  assert.equal(
+    html('See https://x.com/dimasike_ next'),
+    `<p>See ${link('https://x.com/dimasike')}_ next</p>\n`
+  );
   assert.equal(
     html('打开 http://localhost:18780，然后刷新'),
     '<p>打开 <a href="http://localhost:18780%EF%BC%8C%E7%84%B6%E5%90%8E%E5%88%B7%E6%96%B0">http://localhost:18780，然后刷新</a></p>\n'

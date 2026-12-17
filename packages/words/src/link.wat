@@ -142,12 +142,13 @@
   ;; A link label starting at `[`; returns the position past `]`, or 0. The
   ;; label holds at most 999 characters, counted as a UTF-8 decoder would.
   (func $scanLinkLabel (param $p i32) (param $end i32) (result i32)
-    (local $q i32)
-    (local $c i32)
-    (local $n i32)
     (if (i32.ge_u (local.get $p) (local.get $end)) (then (return (i32.const 0))))
     (if (i32.ne (i32.load8_u (local.get $p)) (i32.const "[")) (then (return (i32.const 0))))
-    (local.set $q (i32.add (local.get $p) (i32.const 1)))
+    (call $scanLinkLabelTail (i32.add (local.get $p) (i32.const 1)) (local.get $end)))
+
+  (func $scanLinkLabelTail (param $q i32) (param $end i32) (result i32)
+    (local $c i32)
+    (local $n i32)
     (block $done
       (loop $l
         (if (i32.ge_u (local.get $q) (local.get $end)) (then (return (i32.const 0))))

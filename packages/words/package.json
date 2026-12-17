@@ -1,6 +1,6 @@
 {
   "name": "@pierre/words",
-  "version": "0.2.2-t3.4",
+  "version": "0.2.2-t3.5",
   "description": "A fast markdown renderer written in WebAssembly Text.",
   "license": "apache-2.0",
   "files": [
@@ -43,6 +43,7 @@
     "./styles.css": "./dist/styles.css"
   },
   "scripts": {
+    "prepack": "node scripts/write-fork-metadata.ts",
     "prepublishOnly": "moon run words:prepublish"
   },
   "devDependencies": {
