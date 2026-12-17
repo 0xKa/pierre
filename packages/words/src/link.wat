@@ -146,22 +146,39 @@
     (if (i32.ne (i32.load8_u (local.get $p)) (i32.const "[")) (then (return (i32.const 0))))
     (call $scanLinkLabelTail (i32.add (local.get $p) (i32.const 1)) (local.get $end) (i32.const 0)))
 
+  ;; Length of the suffix with no possible inline label close after a dollar.
+  ;; A length stays valid when scratch moves the inline content.
+  (global $noLabelTail (mut i32) (i32.const 0))
+
   ;; Reference labels (depth 0) forbid brackets. Inline labels may nest them.
   (func $scanLinkLabelTail (param $q i32) (param $end i32) (param $initial i32) (result i32)
     (local $c i32)
     (local $n i32)
     (local $mathBrackets i32)
     (local $depth i32)
+    (local $maxDollarDepth i32)
+    (local $suffix i32)
     (local.set $depth (local.get $initial))
+    (if (local.get $initial)
+      (then
+        (local.set $suffix (i32.sub (local.get $end) (local.get $q)))
+        (if (i32.le_u (local.get $suffix) (global.get $noLabelTail)) (then (return (i32.const 0))))
+        (local.set $maxDollarDepth (local.get $initial))))
     (block $done
       (loop $l
-        (if (i32.ge_u (local.get $q) (local.get $end)) (then (return (i32.const 0))))
+        (if (i32.ge_u (local.get $q) (local.get $end))
+          (then
+            (if (local.get $suffix) (then (global.set $noLabelTail (local.get $suffix))))
+            (return (i32.const 0))))
         (local.set $c (i32.load8_u (local.get $q)))
         ;; The candidate dollar may open math in the label. At ]( also
         ;; consider the depth without unmatched brackets in $[0,1)$.
         (if (i32.and (i32.eq (local.get $c) (i32.const "$"))
               (i32.gt_u (local.get $depth) (local.get $initial)))
-          (then (local.set $mathBrackets (i32.sub (local.get $depth) (local.get $initial)))))
+          (then
+            (if (i32.gt_u (local.get $depth) (local.get $maxDollarDepth))
+              (then (local.set $maxDollarDepth (local.get $depth))))
+            (local.set $mathBrackets (i32.sub (local.get $depth) (local.get $initial)))))
         (if (i32.eq (local.get $c) (i32.const "["))
           (then
             (if (i32.eqz (local.get $depth)) (then (return (i32.const 0))))
@@ -170,6 +187,8 @@
           (then
             (br_if $done (i32.le_u (local.get $depth) (i32.const 1)))
             (local.set $depth (i32.sub (local.get $depth) (i32.const 1)))
+            (if (i32.lt_u (local.get $depth) (local.get $maxDollarDepth))
+              (then (local.set $suffix (i32.const 0))))
             (if (i32.and (i32.eq (local.get $depth) (local.get $mathBrackets))
                   (i32.lt_u (i32.add (local.get $q) (i32.const 1)) (local.get $end)))
               (then (br_if $done (i32.eq (i32.load8_u offset=1 (local.get $q)) (i32.const "(")))))))
@@ -187,7 +206,8 @@
                 (drop (call $utf8At (i32.sub (local.get $q) (i32.const 1)) (local.get $end)))
                 (local.set $q (global.get $utf8Next))))))
         (local.set $n (i32.add (local.get $n) (i32.const 1)))
-        (if (i32.gt_u (local.get $n) (i32.const 999)) (then (return (i32.const 0))))
+        (if (i32.and (i32.eqz (local.get $initial)) (i32.gt_u (local.get $n) (i32.const 999)))
+          (then (return (i32.const 0))))
         (br $l)))
     (i32.add (local.get $q) (i32.const 1)))
 

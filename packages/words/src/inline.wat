@@ -142,6 +142,7 @@
 
   ;; Reset the per-leaf inline state. Completion scans with the same handlers.
   (func $inlineReset
+    (global.set $noLabelTail (i32.const 0))
     (global.set $literalNeedsEscape (i32.const 0))
     (global.set $markOff (select
       (i32.const 0)
@@ -738,6 +739,7 @@
     (local $q i32)
     (local $n i32)
     (local $atEnd i32)
+    (global.set $noLabelTail (i32.const 0))
     (local.set $atEnd (global.get $mathAtEnd))
     (block $done
       (loop $l

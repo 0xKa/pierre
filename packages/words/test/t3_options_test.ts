@@ -549,7 +549,9 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
     '<p>Set $TOKEN, then open <a href="https://graph.microsoft.com/v1.0/users?$select=id">https://graph.microsoft.com/v1.0/users?$select=id</a>.</p>\n'
   );
   assert.equal(html('Sum $a +\nb$ here.', on), '<p>Sum $a +\nb$ here.</p>\n');
+  const path = `src/$org/${'segment/'.repeat(150)}page.ts`;
   for (const source of [
+    `Pay $5 for [${path}](${path})`,
     '[$verify-pr](/a.md:6) and [$fixup-external](/b.md:6)',
     'Edit [routes/$id.ts](/routes/$id.ts).',
     'Pay $5 for [page.ts](routes/$id/page.ts).',
