@@ -613,6 +613,14 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
   ]) {
     assert.match(html(union, on), /<svg /);
   }
+  // A parenthesis right after `]` counts as open.
+  for (const call of [
+    '$f[0](x) + [0,1[$',
+    '$[0,1)](x) + [0,1[$',
+    '$[a](b) (c$',
+  ]) {
+    assert.match(html(call, on), /<svg /);
+  }
   // Control bytes inside math do not trap with an out-of-bounds table load.
   for (const byte of ['\u0001', '\u0007', '\u001b', '\u001f']) {
     assert.match(html(`Pasted: $a${byte}b + c$`, on), /<svg /);
