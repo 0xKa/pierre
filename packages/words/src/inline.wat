@@ -568,6 +568,7 @@
     (local $tail i32)
     (local $depth i32)
     (local $closesOuter i32)
+    (local $command i32)
     (global.set $mathAtEnd (i32.const 0))
     (local.set $q (local.get $p))
     (loop $run
@@ -609,6 +610,10 @@
                 (i32.eq (local.get $prev2) (i32.const ":")))))))
         (if (i32.eq (local.get $c) (i32.const "\5c"))
           (then
+            (if (i32.and (i32.lt_u (local.get $i) (local.get $end))
+                  (i32.lt_u (i32.sub (i32.or (i32.load8_u (i32.add (local.get $base) (local.get $i))) (i32.const 32))
+                    (i32.const "a")) (i32.const 26)))
+              (then (local.set $command (i32.const 1))))
             (local.set $i (i32.add (local.get $i) (i32.const 1)))
             (local.set $prev2 (i32.const 0))
             (local.set $prev1 (i32.const 0))
@@ -670,8 +675,10 @@
               (call $isWhiteCp (call $utf8Before (i32.sub (i32.add (local.get $base) (local.get $i)) (i32.const 1))
                 (i32.add (local.get $base) (local.get $q))))))
             ;; `($M) | Q4 ($M)` holds two units, not math: the text between them
-            ;; closes a parenthesis from before it and leaves another open.
-            (br_if $none (i32.and (local.get $closesOuter) (i32.ne (local.get $depth) (i32.const 0))))
+            ;; closes a parenthesis from before it and leaves another open. A TeX
+            ;; command makes it math, as in $]0,1) \cup (1,2[$.
+            (br_if $none (i32.and (i32.eqz (local.get $command))
+              (i32.and (local.get $closesOuter) (i32.ne (local.get $depth) (i32.const 0)))))
             ;; A price before [routes/$id](...) must not consume the label.
             ;; Inside a link the closing bracket belongs to the outer label,
             ;; even if the math contains a half-open interval such as [0,1).
