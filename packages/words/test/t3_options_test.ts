@@ -589,6 +589,23 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
   );
   assert.match(linkMathTable, /<td>y\$<\/td>/);
   assert.equal(linkMathTable.match(/<svg /g)?.length, 1);
+  // Two units in parentheses are not a formula, in a table row or in prose.
+  for (const unit of ['$M', '$', '$/mo', 'US$M']) {
+    const units = html(
+      `| Region | Q3 (${unit}) | Q4 (${unit}) |\n|---|--:|--:|\n| EMEA | 18 (${unit}) | 21 (${unit}) |`,
+      on
+    );
+    assert.equal(units.match(/<th[ >]/g)?.length, 3);
+    assert.equal(units.match(/<td[ >]/g)?.length, 3);
+    assert.doesNotMatch(units, /<svg /);
+  }
+  assert.doesNotMatch(html('From Q3 ($M) to Q4 ($M).', on), /<svg /);
+  // Half-open intervals close and open brackets of their own.
+  assert.equal(
+    html('$[0,1)$ and $[0,1) \\cup (1,2]$ and ($x$)', on).match(/<svg /g)
+      ?.length,
+    3
+  );
   // Control bytes inside math do not trap with an out-of-bounds table load.
   for (const byte of ['\u0001', '\u0007', '\u001b', '\u001f']) {
     assert.match(html(`Pasted: $a${byte}b + c$`, on), /<svg /);
