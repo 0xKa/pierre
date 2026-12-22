@@ -606,6 +606,13 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
       ?.length,
     3
   );
+  // A TeX command marks math whatever its brackets do.
+  for (const union of [
+    '$]0,1) \\cup (1,2[$',
+    '$\\lbrack0,1) \\cup (1,2\\rbrack$',
+  ]) {
+    assert.match(html(union, on), /<svg /);
+  }
   // Control bytes inside math do not trap with an out-of-bounds table load.
   for (const byte of ['\u0001', '\u0007', '\u001b', '\u001f']) {
     assert.match(html(`Pasted: $a${byte}b + c$`, on), /<svg /);
