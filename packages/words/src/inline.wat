@@ -631,6 +631,10 @@
                   (then
                     (br_if $none (i32.eqz (local.get $brackets)))
                     (local.set $destination (i32.add (local.get $destination) (i32.const 1)))
+                    ;; This skips the `(`, so $depth counts it here. The `]` below
+                    ;; then takes one off, but never below zero.
+                    (local.set $depth (i32.add (local.get $depth)
+                      (i32.add (i32.const 1) (i32.eqz (local.get $depth)))))
                     (local.set $i (i32.add (local.get $i) (i32.const 1)))))
                 (if (local.get $brackets)
                   (then (local.set $brackets (i32.sub (local.get $brackets) (i32.const 1)))))))
