@@ -551,6 +551,20 @@
     (global.set $scannedBackticks (i32.const 1))
     (i32.const 0))
 
+  ;; Whether the last parenthesis before content offset $p on its line opens.
+  (func $insideParen (param $base i32) (param $p i32) (result i32)
+    (local $c i32)
+    (block $none
+      (loop $back
+        (br_if $none (i32.eqz (local.get $p)))
+        (local.set $p (i32.sub (local.get $p) (i32.const 1)))
+        (local.set $c (i32.load8_u (i32.add (local.get $base) (local.get $p))))
+        (if (i32.eq (local.get $c) (i32.const "(")) (then (return (i32.const 1))))
+        (br_if $none (i32.or (i32.eq (local.get $c) (i32.const ")"))
+          (i32.or (i32.eq (local.get $c) (i32.const 10)) (i32.eq (local.get $c) (i32.const 13)))))
+        (br $back)))
+    (i32.const 0))
+
   ;; Math between `$` or `$$` runs. Like a code span, its content is literal,
   ;; and backslash escapes inside are TeX's. A single `$` follows Pandoc: it
   ;; opens only before a non-space, and the next `$` either closes it, after a
@@ -568,6 +582,7 @@
     (local $tail i32)
     (local $depth i32)
     (local $closesOuter i32)
+    (local $outward i32)
     (local $command i32)
     (global.set $mathAtEnd (i32.const 0))
     (local.set $q (local.get $p))
@@ -651,8 +666,14 @@
                 (if (local.get $depth)
                   (then (local.set $depth (i32.sub (local.get $depth) (i32.const 1))))
                   (else
-                    (if (i32.eq (local.get $c) (i32.const ")"))
-                      (then (local.set $closesOuter (i32.const 1))))))))))
+                    ;; An unmatched `]` opens an outward interval, which the next
+                    ;; `)` closes, as in $]0,1) ∪ (1,2[$. In `[$M])` it does not.
+                    (if (i32.eq (local.get $c) (i32.const "]"))
+                      (then (local.set $outward (i32.const 1)))
+                      (else
+                        (if (i32.or (i32.eqz (local.get $outward)) (i32.eq (local.get $prev1) (i32.const "]")))
+                          (then (local.set $closesOuter (i32.const 1))))
+                        (local.set $outward (i32.const 0))))))))))
         (if (i32.ne (local.get $c) (i32.const "$"))
           (then
             (local.set $prev2 (local.get $prev1))
@@ -681,8 +702,9 @@
             ;; `($M) | Q4 ($M)` holds two units, not math: the text between them
             ;; closes a parenthesis from before it and leaves another open. A TeX
             ;; command makes it math, as in $]0,1) \cup (1,2[$.
-            (br_if $none (i32.and (i32.eqz (local.get $command))
-              (i32.and (local.get $closesOuter) (i32.ne (local.get $depth) (i32.const 0)))))
+            (if (i32.and (i32.eqz (local.get $command))
+                  (i32.and (local.get $closesOuter) (i32.ne (local.get $depth) (i32.const 0))))
+              (then (br_if $none (call $insideParen (local.get $base) (local.get $p)))))
             ;; A price before [routes/$id](...) must not consume the label.
             ;; Inside a link the closing bracket belongs to the outer label,
             ;; even if the math contains a half-open interval such as [0,1).

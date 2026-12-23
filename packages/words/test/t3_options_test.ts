@@ -613,6 +613,11 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
   ]) {
     assert.match(html(union, on), /<svg /);
   }
+  // An interval union without a TeX command, bare and in parentheses.
+  for (const union of ['$]0,1) ∪ (1,2[$', '($]0,1) ∪ (1,2[$)', '$0,1) ∪ (1,2$']) {
+    assert.match(html(union, on), /<svg /);
+  }
+  assert.doesNotMatch(html('| ([$M]) | ([$M]) |\n|---|---|', on), /<svg /);
   // A parenthesis right after `]` counts as open.
   for (const call of [
     '$f[0](x) + [0,1[$',
