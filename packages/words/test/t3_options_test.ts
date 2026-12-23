@@ -618,6 +618,26 @@ void test('texDelimiters handles blank lines, unclosed blocks, shell vars, code,
     assert.match(html(union, on), /<svg /);
   }
   assert.doesNotMatch(html('| ([$M]) | ([$M]) |\n|---|---|', on), /<svg /);
+  // A rejected pair leaves neither `$` to pair with a later formula.
+  const later = html('Revenue ($M) minus cost ($M): **$R-C$**', on);
+  assert.equal(later.match(/<svg /g)?.length, 1);
+  assert.match(later, /aria-label="R-C"/);
+  // Each pipe ends a cell when the row then has the table's column count.
+  for (const units of [
+    '| Revenue $M | Cost ($M) |',
+    '| Revenue ($M) | Price US$ |',
+    '| $/mo | Cost ($) |',
+    '| Q3 [$M] | Q4 [$M] |',
+  ]) {
+    const table = html(`${units}\n|---|---|\n${units}`, on);
+    assert.equal(table.match(/<t[hd][ >]/g)?.length, 4);
+    assert.doesNotMatch(table, /<svg /);
+  }
+  const bars = '| $|x|$ | $P(A|B)$ |';
+  assert.equal(
+    html(`${bars}\n|---|---|\n${bars}`, on).match(/<svg /g)?.length,
+    4
+  );
   // A parenthesis right after `]` counts as open.
   for (const call of [
     '$f[0](x) + [0,1[$',
